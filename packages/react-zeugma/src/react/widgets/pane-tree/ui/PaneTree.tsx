@@ -1,8 +1,9 @@
 import React, { useRef, useMemo } from 'react'
 import { useZeugmaState } from '../../../shared'
-import { TreeNode } from '../../../shared'
+import { FloatingWindowState, TreeNode } from '../../../shared'
 import { computeLayout } from '../../../../core/tree'
 import { RootDropZones } from '../../../entities/zeugma/ui'
+import { FloatingLayer } from '../../../entities/floating'
 import { FlatSplitter, MemoizedPaneContent } from './FlatSplitter'
 import { useRegisterRenderPane } from '../../../entities/zeugma/model'
 
@@ -15,6 +16,8 @@ export interface PaneTreeProps {
   resizerSize?: number
   /** Threshold distance in pixels to snap layout resizers to adjacent edges (default 8). */
   snapThreshold?: number
+  /** Optional renderer for native floating windows. Defaults to `<Zeugma renderFloatingWindow />` if omitted. */
+  renderFloatingWindow?: (window: FloatingWindowState) => React.ReactNode
 }
 
 export const PaneTree: React.FC<PaneTreeProps> = ({
@@ -22,6 +25,7 @@ export const PaneTree: React.FC<PaneTreeProps> = ({
   tree,
   resizerSize: propResizerSize,
   snapThreshold: propSnapThreshold,
+  renderFloatingWindow,
 }) => {
   useRegisterRenderPane(renderPane)
   const {
@@ -123,6 +127,7 @@ export const PaneTree: React.FC<PaneTreeProps> = ({
         {activeId !== null && !locked && (
           <RootDropZones activeClassName={classNames.rootDropPreview ?? classNames.dropPreview} />
         )}
+        <FloatingLayer renderFloatingWindow={renderFloatingWindow} />
       </div>
     )
   }

@@ -202,6 +202,11 @@ describe('Tab Drop Preview rendering', () => {
     renderPane: () => null,
     poppedOutTabIds: [] as string[],
     isTabPoppedOut: () => false,
+    floatingWindows: [],
+    focusedFloatingId: null,
+    floatingMode: 'free' as const,
+    findFloatingWindow: () => null,
+    isTabFloating: () => false,
   }
 
   it('should render the drop preview indicator before the target tab when position is before', () => {
@@ -367,6 +372,14 @@ describe('Tab Drop Preview rendering', () => {
       moveTab: vi.fn(),
       popoutTab: vi.fn(),
       dockTab: vi.fn(),
+      setFloatingWindows: vi.fn(),
+      setFloatingMode: vi.fn(),
+      floatTab: vi.fn(),
+      dockFloatingTab: vi.fn(),
+      closeFloatingTab: vi.fn(),
+      updateFloatingWindow: vi.fn(),
+      focusFloatingWindow: vi.fn(),
+      toggleFloatingCollapsed: vi.fn(),
     }
 
     const dragValue = {
@@ -428,6 +441,14 @@ describe('Tab Drop Preview rendering', () => {
       moveTab: vi.fn(),
       popoutTab: vi.fn(),
       dockTab: vi.fn(),
+      setFloatingWindows: vi.fn(),
+      setFloatingMode: vi.fn(),
+      floatTab: vi.fn(),
+      dockFloatingTab: vi.fn(),
+      closeFloatingTab: vi.fn(),
+      updateFloatingWindow: vi.fn(),
+      focusFloatingWindow: vi.fn(),
+      toggleFloatingCollapsed: vi.fn(),
     }
 
     const dragValue = {

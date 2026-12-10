@@ -4,9 +4,10 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { isValidTreeNode } from 'react-zeugma'
 import { Zeugma, Pane, useZeugma, TabDetails, usePaneContext, PaneTree } from 'react-zeugma/react'
 import { DashboardToolbar, DashboardContainer } from './zeugma-demo-dashboard/DashboardLayout'
+import { DashboardFloatingWindow } from './zeugma-demo-dashboard/DashboardFloatingWindow'
 import { WidgetWrapper } from './zeugma-demo-dashboard/WidgetWrapper'
 import { LiveDataProvider } from './zeugma-demo-dashboard/LiveDataProvider'
-import { ExternalLink, Maximize2, Minimize2, Pin, X } from 'lucide-react'
+import { ExternalLink, Maximize2, Minimize2, PictureInPicture2, Pin, X } from 'lucide-react'
 
 import {
   WIDGET_META,
@@ -30,7 +31,14 @@ const STATUS_DOT_CLASS: Record<TabStatus, string> = {
 // ── Custom Pane Header (Drag Handle, Fullscreen, Close) ──────────────────────
 
 function DashboardPaneHeader() {
-  const { toggleFullscreen, isFullscreen, remove, tabIds = [], activeTabId } = usePaneContext()
+  const {
+    toggleFullscreen,
+    isFullscreen,
+    remove,
+    floatTab,
+    tabIds = [],
+    activeTabId,
+  } = usePaneContext()
 
   const [contextMenu, setContextMenu] = useState<TabContextMenuState | null>(null)
 
@@ -97,6 +105,9 @@ function DashboardPaneHeader() {
       </div>
 
       <div className="flex items-center gap-0.5 shrink-0 pl-2 pr-2 border-b border-[var(--demo-line-soft)]">
+        <button onClick={() => floatTab()} className="grafana-pane-btn" title="Float Panel">
+          <PictureInPicture2 className="w-3 h-3" />
+        </button>
         <button
           onClick={toggleFullscreen}
           className="grafana-pane-btn"
@@ -270,6 +281,7 @@ function ZeugmaDemoDashboardInner() {
           {children}
         </div>
       )}
+      renderFloatingWindow={(win) => <DashboardFloatingWindow win={win} />}
     >
       <DashboardContainer className="relative">
         <DashboardToolbar

@@ -11,6 +11,9 @@ import type {
   ZeugmaClassNames,
   PopoutPlaceholderProps,
   DragOverlayActiveItem,
+  FloatingPlacementMode,
+  FloatingWindowState,
+  FloatTabOptions,
 } from '../../../core/types'
 
 export * from '../../../core/types'
@@ -30,6 +33,8 @@ export interface RenderTabProps extends TabDetails {
   popout: () => void
   /** [Experimental] Dock this tab back. */
   dock: () => void
+  /** Detaches this tab into a floating window. */
+  float: (options?: FloatTabOptions) => void
 }
 
 export interface ZeugmaStateSetters {
@@ -37,12 +42,20 @@ export interface ZeugmaStateSetters {
   setLayout: Dispatch<SetStateAction<TreeNode | null>>
   /** Replaces the entire metadata map (automatically filtered to tabs present in the current layout). */
   setMetadata: Dispatch<SetStateAction<TabMetadataMap>>
-  /** Silently replaces both the layout tree and metadata map atomically without firing onChange/onMetadataChange/onMetadataMapChange. */
-  hydrate: (layout: TreeNode | null, metadata?: TabMetadataMap) => void
+  /** Silently replaces the layout tree, metadata map, and optional floating windows atomically without firing change callbacks. */
+  hydrate: (
+    layout: TreeNode | null,
+    metadata?: TabMetadataMap,
+    floatingWindows?: FloatingWindowState[],
+  ) => void
   /** Programmatically sets the fullscreen pane ID. */
   setFullscreenPaneId: (paneId: string | null) => void
   /** Programmatically updates the global locked status. */
   setLocked: Dispatch<SetStateAction<boolean>>
+  /** Replaces or updates the floating windows list. */
+  setFloatingWindows: Dispatch<SetStateAction<FloatingWindowState[]>>
+  /** Programmatically switches the default floating placement mode (`'free'` or `'edge-snap'`). */
+  setFloatingMode: Dispatch<SetStateAction<FloatingPlacementMode>>
 }
 
 export interface ZeugmaController
@@ -126,6 +139,18 @@ export interface BaseZeugmaProps {
    * receive an HTTP Referer header (e.g. for OpenStreetMap tiles).
    */
   popoutUrl?: string | ((tabId: string) => string)
+  /** Optional renderer for native floating windows. When provided, `<PaneTree>` automatically mounts a `<FloatingLayer>` at the root container. */
+  renderFloatingWindow?: (window: FloatingWindowState) => ReactNode
+  /** Magnetic edge-snap distance in pixels for `'edge-snap'` floating mode. Defaults to 56. */
+  floatingEdgeSnapThreshold?: number
+  /** Inset padding in pixels around the floating windows layer. Defaults to 12. */
+  floatingInset?: number
+  /** Base z-index for floating windows. Defaults to 40. */
+  floatingBaseZIndex?: number
+  /** Minimum width in pixels when resizing a floating window. Defaults to 220. */
+  floatingMinWidth?: number
+  /** Minimum height in pixels when resizing a floating window. Defaults to 160. */
+  floatingMinHeight?: number
 }
 
 export type ZeugmaProps =
@@ -192,6 +217,18 @@ export interface ZeugmaStateValue extends ZeugmaState, ZeugmaQueries {
    * receive an HTTP Referer header (e.g. for OpenStreetMap tiles).
    */
   popoutUrl?: string | ((tabId: string) => string)
+  /** Optional renderer for native floating windows. */
+  renderFloatingWindow?: (window: FloatingWindowState) => ReactNode
+  /** Magnetic edge-snap distance in pixels for `'edge-snap'` floating mode. Defaults to 56. */
+  floatingEdgeSnapThreshold?: number
+  /** Inset padding in pixels around the floating windows layer. Defaults to 12. */
+  floatingInset?: number
+  /** Base z-index for floating windows. Defaults to 40. */
+  floatingBaseZIndex?: number
+  /** Minimum width in pixels when resizing a floating window. Defaults to 220. */
+  floatingMinWidth?: number
+  /** Minimum height in pixels when resizing a floating window. Defaults to 160. */
+  floatingMinHeight?: number
 }
 
 export interface ZeugmaDragStateValue {
@@ -208,12 +245,20 @@ export interface ZeugmaDragStateValue {
 export interface ZeugmaActionsValue extends ZeugmaActions {
   /** Replaces the entire metadata map (automatically filtered to tabs present in the current layout). */
   setMetadata: Dispatch<SetStateAction<TabMetadataMap>>
-  /** Silently replaces both the layout tree and metadata map atomically without firing onChange/onMetadataChange/onMetadataMapChange. */
-  hydrate: (layout: TreeNode | null, metadata?: TabMetadataMap) => void
+  /** Silently replaces layout, metadata, and optional floating windows atomically without firing change callbacks. */
+  hydrate: (
+    layout: TreeNode | null,
+    metadata?: TabMetadataMap,
+    floatingWindows?: FloatingWindowState[],
+  ) => void
   /** Programmatically sets the fullscreen pane ID. */
   setFullscreenPaneId: (paneId: string | null) => void
   /** Programmatically updates the global locked status. */
   setLocked: Dispatch<SetStateAction<boolean>>
+  /** Replaces or updates the floating windows list. */
+  setFloatingWindows: Dispatch<SetStateAction<FloatingWindowState[]>>
+  /** Programmatically switches the default floating placement mode (`'free'` or `'edge-snap'`). */
+  setFloatingMode: Dispatch<SetStateAction<FloatingPlacementMode>>
 }
 
 export interface ZeugmaMetadataContextValue {

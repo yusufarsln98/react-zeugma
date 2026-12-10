@@ -1,3 +1,5 @@
+import type { FloatTabOptions } from '../../../shared'
+
 export interface BaseLeafRenderProps {
   /** True if the leaf is actively being dragged. */
   isDragging: boolean
@@ -29,4 +31,6 @@ export interface PaneRenderProps extends BaseLeafRenderProps {
   popoutTab: (tabId?: string) => void
   /** Dock the active tab (or a specific tab) back to the main layout. */
   dockTab: (tabId?: string) => void
+  /** Detach the active tab (or a specific tab) into a native floating window. */
+  floatTab: (tabId?: string, options?: FloatTabOptions) => void
 }

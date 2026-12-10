@@ -34,8 +34,9 @@ export function ShowcaseSection() {
               Observability Cockpit in Action
             </h2>
             <p className="text-text-secondary text-sm max-w-xl mt-2 leading-relaxed">
-              Test Zeugma right here. Drag tabs to rearrange, grab resizer handles between panels,
-              or configure split limits using the top toolbar.
+              Test Zeugma right here. Drag tabs to rearrange, detach any panel into a native
+              floating window (Free or Edge Snap mode), grab resizers, or configure split limits
+              from the top toolbar.
             </p>
           </div>
 

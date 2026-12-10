@@ -165,6 +165,7 @@ export const Tabs: React.FC<TabsProps> & {
                     isPoppedOut: poppedOutTabIds.includes(tabId),
                     popout: () => actions?.popoutTab(tabId),
                     dock: () => actions?.dockTab(tabId),
+                    float: (options) => actions?.floatTab(tabId, options),
                   })
                 }
               </Tab>

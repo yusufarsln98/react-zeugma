@@ -10,14 +10,22 @@ export interface MetadataStore {
   set: (tabId: string, metadata: Record<string, unknown> | undefined) => void
   update: (tabId: string, updater: MetadataUpdater) => void
   delete: (tabId: string) => void
-  resetFromTree: (tree: TreeNode | null, nextMetadata?: TabMetadataMap) => string[]
-  syncFromTree: (tree: TreeNode | null) => string[]
-  syncFromMap: (nextMap: TabMetadataMap, tree: TreeNode | null) => void
-  pruneMissingTabs: (tree: TreeNode | null) => string[]
+  resetFromTree: (
+    tree: TreeNode | null,
+    nextMetadata?: TabMetadataMap,
+    extraTabIds?: readonly string[],
+  ) => string[]
+  syncFromTree: (tree: TreeNode | null, extraTabIds?: readonly string[]) => string[]
+  syncFromMap: (
+    nextMap: TabMetadataMap,
+    tree: TreeNode | null,
+    extraTabIds?: readonly string[],
+  ) => void
+  pruneMissingTabs: (tree: TreeNode | null, extraTabIds?: readonly string[]) => string[]
   subscribe: (tabId: string, listener: () => void) => () => void
 }
 
-function collectTreeTabIds(tree: TreeNode | null): Set<string> {
+function collectTreeTabIds(tree: TreeNode | null, extraTabIds?: readonly string[]): Set<string> {
   const tabIds = new Set<string>()
 
   function walk(node: TreeNode | null) {
@@ -33,6 +41,11 @@ function collectTreeTabIds(tree: TreeNode | null): Set<string> {
   }
 
   walk(tree)
+  if (extraTabIds) {
+    for (const id of extraTabIds) {
+      tabIds.add(id)
+    }
+  }
   return tabIds
 }
 
@@ -44,6 +57,7 @@ function collectTreeTabIds(tree: TreeNode | null): Set<string> {
 export function createMetadataStore(
   initialTree: TreeNode | null = null,
   initialMetadata?: TabMetadataMap,
+  initialExtraTabIds?: readonly string[],
 ): MetadataStore {
   const values = new Map<string, Record<string, unknown>>()
   const listeners = new Map<string, Set<() => void>>()
@@ -79,8 +93,13 @@ export function createMetadataStore(
     set(tabId, undefined)
   }
 
-  function resetFromTree(tree: TreeNode | null, nextMetadata?: TabMetadataMap): string[] {
-    const tabIds = collectTreeTabIds(tree)
+  function resetFromTree(
+    tree: TreeNode | null,
+    nextMetadata?: TabMetadataMap,
+    extraTabIds?: readonly string[],
+  ): string[] {
+    const tabIds = collectTreeTabIds(tree, extraTabIds)
+    const hasScope = Boolean(tree) || Boolean(extraTabIds && extraTabIds.length > 0)
     const removedTabIds: string[] = []
 
     for (const existingId of values.keys()) {
@@ -92,7 +111,7 @@ export function createMetadataStore(
     const nextEntries = new Map<string, Record<string, unknown>>()
     if (nextMetadata) {
       for (const [tabId, meta] of Object.entries(nextMetadata)) {
-        if (!tree || tabIds.has(tabId)) {
+        if (!hasScope || tabIds.has(tabId)) {
           nextEntries.set(tabId, meta)
         }
       }
@@ -112,29 +131,34 @@ export function createMetadataStore(
     return removedTabIds
   }
 
-  function syncFromTree(tree: TreeNode | null): string[] {
-    return pruneMissingTabs(tree)
+  function syncFromTree(tree: TreeNode | null, extraTabIds?: readonly string[]): string[] {
+    return pruneMissingTabs(tree, extraTabIds)
   }
 
-  function syncFromMap(nextMap: TabMetadataMap, tree: TreeNode | null): void {
-    const tabIds = collectTreeTabIds(tree)
+  function syncFromMap(
+    nextMap: TabMetadataMap,
+    tree: TreeNode | null,
+    extraTabIds?: readonly string[],
+  ): void {
+    const tabIds = collectTreeTabIds(tree, extraTabIds)
+    const hasScope = Boolean(tree) || Boolean(extraTabIds && extraTabIds.length > 0)
 
     for (const existingId of Array.from(values.keys())) {
       const nextMeta = nextMap[existingId]
-      if (nextMeta === undefined || (tree && !tabIds.has(existingId))) {
+      if (nextMeta === undefined || (hasScope && !tabIds.has(existingId))) {
         del(existingId)
       }
     }
 
     for (const [tabId, meta] of Object.entries(nextMap)) {
-      if (!tree || tabIds.has(tabId)) {
+      if (!hasScope || tabIds.has(tabId)) {
         set(tabId, meta)
       }
     }
   }
 
-  function pruneMissingTabs(tree: TreeNode | null): string[] {
-    const tabIds = collectTreeTabIds(tree)
+  function pruneMissingTabs(tree: TreeNode | null, extraTabIds?: readonly string[]): string[] {
+    const tabIds = collectTreeTabIds(tree, extraTabIds)
     const removedTabIds: string[] = []
     for (const existingId of Array.from(values.keys())) {
       if (!tabIds.has(existingId)) {
@@ -172,9 +196,11 @@ export function createMetadataStore(
   }
 
   if (initialMetadata) {
-    const tabIds = collectTreeTabIds(initialTree)
+    const tabIds = collectTreeTabIds(initialTree, initialExtraTabIds)
+    const hasScope =
+      Boolean(initialTree) || Boolean(initialExtraTabIds && initialExtraTabIds.length > 0)
     for (const [tabId, meta] of Object.entries(initialMetadata)) {
-      if (!initialTree || tabIds.has(tabId)) {
+      if (!hasScope || tabIds.has(tabId)) {
         values.set(tabId, meta)
       }
     }
