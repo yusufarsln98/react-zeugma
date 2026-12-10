@@ -124,6 +124,8 @@ export default function WorkspaceApp() {
 - `<Pane.DragHandle>`: Draggable region within pane.
 - `<Pane.Content>`: Tab content renderer (accepts children or render function `(tab) => ReactNode`, and optional `renderPopoutPlaceholder`).
 - `<Pane.Controls>`: Maximize/fullscreen and close buttons.
+- `<FloatingLayer renderFloatingWindow={...} />`: Headless overlay rendering active native floating windows (auto-mounted by `<PaneTree>` when `renderFloatingWindow` is provided, or mountable manually in Provider Mode).
+- `<FloatingWindow id={tabId} placementMode="free" | "edge-snap">`: Headless floating window with `<FloatingWindow.DragHandle>`, `<FloatingWindow.Content>` (zero-unmount portal host), `<FloatingWindow.ResizeHandle>`, and `useFloatingWindowContext()`.
 - `<Tabs tabIds={...} activeTabId={...} selectTab={...} removeTab={...} />`: Tab strip container and reorderable tabs.
 - `useZeugma(options)`: Layout state controller hook.
 - `useZeugmaContext()`: Access root actions and queries from nested components.

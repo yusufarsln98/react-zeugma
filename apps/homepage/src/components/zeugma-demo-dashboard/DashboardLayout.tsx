@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode } from 'react'
-import { GripVertical, Clock, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { GripVertical, Clock, RefreshCw, SlidersHorizontal, PictureInPicture2 } from 'lucide-react'
 
 // ── Panel Chrome ─────────────────────────────────────────────────────────────
 
@@ -32,10 +32,12 @@ export function DashboardToolbar({
   drawerOpen?: boolean
   onToggleDrawer?: () => void
 }) {
-  const { setLayout } = useZeugmaContext()
+  const { setLayout, setFloatingWindows, floatingMode, setFloatingMode, floatingWindows } =
+    useZeugmaContext()
   const ranges = ['5m', '15m', '30m', '1h', '6h', '24h']
 
   const handleRefresh = () => {
+    setFloatingWindows([])
     setLayout(defaultDashboardLayout)
     if (onRefresh) {
       onRefresh()
@@ -44,8 +46,8 @@ export function DashboardToolbar({
 
   return (
     <div className="grafana-toolbar">
-      {/* Left: Configure Button */}
-      <div className="flex items-center">
+      {/* Left: Configure Button + Floating Mode Switcher */}
+      <div className="flex items-center gap-2">
         <button
           onClick={onToggleDrawer}
           className={`grafana-config-btn ${drawerOpen ? 'active' : ''}`}
@@ -54,6 +56,32 @@ export function DashboardToolbar({
           <SlidersHorizontal className="w-3.5 h-3.5" />
           <span>Configure</span>
         </button>
+
+        <div
+          className="grafana-time-picker"
+          title="Floating window placement mode: Free (drop anywhere + resize) or Edge Snap (top/bottom aligned)"
+        >
+          <PictureInPicture2 className="w-3 h-3 text-[var(--demo-muted)]" />
+          <button
+            type="button"
+            onClick={() => setFloatingMode('free')}
+            className={`grafana-time-pill ${floatingMode === 'free' ? 'active' : ''}`}
+          >
+            Free
+          </button>
+          <button
+            type="button"
+            onClick={() => setFloatingMode('edge-snap')}
+            className={`grafana-time-pill ${floatingMode === 'edge-snap' ? 'active' : ''}`}
+          >
+            Edge Snap
+          </button>
+          {floatingWindows.length > 0 && (
+            <span className="px-1 text-[10px] font-mono text-[var(--demo-muted)]">
+              ({floatingWindows.length})
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Right: Time range + Refresh */}

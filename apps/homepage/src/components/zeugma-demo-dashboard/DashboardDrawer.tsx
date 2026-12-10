@@ -87,7 +87,11 @@ export function DashboardDrawer({
   const [splitDirection, setSplitDirection] = useState<SplitDirection>('row')
 
   const activePanes = useMemo(() => getPaneNodes(controller.layout), [controller.layout])
-  const activeWidgetIds = useMemo(() => getActiveWidgets(controller.layout), [controller.layout])
+  const activeWidgetIds = useMemo(() => {
+    const tiledIds = getActiveWidgets(controller.layout)
+    const floatingIds = controller.floatingWindows.map((w) => w.tabId)
+    return [...tiledIds, ...floatingIds]
+  }, [controller.layout, controller.floatingWindows])
 
   const inactiveWidgets = useMemo(() => {
     return AVAILABLE_WIDGETS.filter((w) => !activeWidgetIds.includes(w.id))
@@ -187,6 +191,39 @@ export function DashboardDrawer({
                   />
                   <span className="grafana-switch-slider" />
                 </label>
+              </div>
+            </div>
+
+            {/* Floating Window Mode */}
+            <div className="grafana-setting-card">
+              <div className="grafana-setting-label mb-1">Floating Window Mode (floatingMode)</div>
+              <div className="grafana-setting-desc mb-2">
+                Choose free drop-anywhere windows with resize handles or top/bottom edge-snapped
+                docking.
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => controller.setFloatingMode('free')}
+                  className={`grafana-drawer-btn text-center justify-center py-1.5 text-[10px] ${
+                    controller.floatingMode === 'free'
+                      ? 'border-blue-400/70 bg-blue-500/15 text-white'
+                      : ''
+                  }`}
+                >
+                  Free (Drop Anywhere)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => controller.setFloatingMode('edge-snap')}
+                  className={`grafana-drawer-btn text-center justify-center py-1.5 text-[10px] ${
+                    controller.floatingMode === 'edge-snap'
+                      ? 'border-blue-400/70 bg-blue-500/15 text-white'
+                      : ''
+                  }`}
+                >
+                  Edge Snap (Top/Bottom)
+                </button>
               </div>
             </div>
 
@@ -552,6 +589,14 @@ export function DashboardDrawer({
                           className="flex-1 text-[9px] py-1 bg-[var(--demo-line)] hover:bg-[var(--demo-line-strong)] border border-[var(--demo-line-strong)] rounded text-center text-[var(--demo-text)]"
                         >
                           Add to Grid
+                        </button>
+                        <button
+                          onClick={() =>
+                            controller.floatTab(w.id, { metadata: { color: w.color } })
+                          }
+                          className="px-2 text-[9px] py-1 bg-[var(--demo-line-soft)] hover:bg-[var(--demo-line)] border border-[var(--demo-line)] rounded text-center text-[var(--demo-text)]"
+                        >
+                          Float
                         </button>
                       </div>
                     </div>

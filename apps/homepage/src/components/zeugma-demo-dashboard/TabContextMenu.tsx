@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ExternalLink, Pin, PinOff, RotateCcw, X } from 'lucide-react'
+import { ExternalLink, PictureInPicture2, Pin, PinOff, RotateCcw, X } from 'lucide-react'
 import { useTabMetadata, useZeugmaContext } from 'react-zeugma/react'
 
 export type TabStatus = 'live' | 'alert' | 'paused'
@@ -29,7 +29,7 @@ const STATUS_OPTIONS: { value: TabStatus | undefined; label: string; dotClass?: 
 
 export function TabContextMenu({ menu, defaultTitle, onClose }: TabContextMenuProps) {
   const menuRef = useRef<HTMLDivElement | null>(null)
-  const { updateTabMetadata, popoutTab, dockTab, removeTab } = useZeugmaContext()
+  const { updateTabMetadata, popoutTab, dockTab, floatTab, removeTab } = useZeugmaContext()
   const metadata = useTabMetadata(menu?.tabId ?? '')
   const [draftTitle, setDraftTitle] = useState('')
 
@@ -176,6 +176,18 @@ export function TabContextMenu({ menu, defaultTitle, onClose }: TabContextMenuPr
           <Pin className="w-3.5 h-3.5" />
         )}
         <span>{isPinned ? 'Unpin Tab' : 'Pin Tab'}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          floatTab(tabId)
+          onClose()
+        }}
+        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-white/5 cursor-pointer"
+      >
+        <PictureInPicture2 className="w-3.5 h-3.5" />
+        <span>Float Window</span>
       </button>
 
       <button

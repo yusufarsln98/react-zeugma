@@ -1,4 +1,4 @@
-import { Split, Move, FileJson, Cpu, Layers, Zap } from 'lucide-react'
+import { Split, PictureInPicture2, FileJson, Cpu, Layers, Zap } from 'lucide-react'
 
 const PILLARS = [
   {
@@ -29,13 +29,13 @@ const PILLARS = [
     badge: 'High Performance',
   },
   {
-    title: 'Drag-to-Dismiss Physics',
-    tag: 'Spatial DnD',
+    title: 'Native Floating Windows',
+    tag: 'Free & Edge-Snap',
     description:
-      'Drag a panel or tab beyond the dashboard perimeter to dismiss or close it, complete with scale feedback and velocity-aware animations.',
-    icon: Move,
-    stat: 'Fluid touch & mouse',
-    badge: 'UX Delight',
+      'Detach any tiled panel into a 60fps floating window with zero widget remounts. Choose free drop-anywhere placement with 8-direction resize or top/bottom edge-snapped FLIP docking.',
+    icon: PictureInPicture2,
+    stat: '0 unmounts',
+    badge: 'Floating Layer',
   },
   {
     title: 'Pure JSON Serialization',
