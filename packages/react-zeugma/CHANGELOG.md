@@ -1,5 +1,20 @@
 # react-zeugma
 
+## 9.2.0
+
+### Minor Changes
+
+- **Native Floating Windows (`<FloatingWindow>` & `<FloatingLayer>`)**:
+  - Added headless native floating windows shared with the existing portal host so widgets transition between tiled panes, floating windows, collapsed bars, and docked panes with **zero unmounts** and preserved tab metadata.
+  - Supported two placement modes via `useZeugma({ floatingMode })` or per-window `floatTab(tabId, { placementMode })`:
+    - `'free'` (default): Drop anywhere inside container bounds.
+    - `'edge-snap'`: Top/bottom vertical alignment on drop with magnetic left/right edge snapping, free horizontal ratio positioning, and CSS FLIP transitions (respecting `prefers-reduced-motion`).
+  - Added unified 60fps direct-DOM dragging (`useFloatingDrag`) and 8-direction resizing (`<FloatingWindow.ResizeHandle>` / `useFloatingResize`) across both `'free'` and `'edge-snap'` modes, committing state once on `pointerup`.
+  - Added `<FloatingWindow>`, `<FloatingWindow.DragHandle>`, `<FloatingWindow.Content>`, `<FloatingWindow.ResizeHandle>`, `<FloatingLayer>`, and `useFloatingWindowContext()` exports to `react-zeugma/react`.
+  - Added floating window state, actions, and queries to `useZeugma` / `useZeugmaContext`: `floatingWindows`, `focusedFloatingId`, `floatingMode`, `setFloatingWindows`, `setFloatingMode`, `floatTab`, `dockFloatingTab`, `closeFloatingTab`, `updateFloatingWindow`, `focusFloatingWindow`, `toggleFloatingCollapsed`, `findFloatingWindow`, and `isTabFloating`, plus optional 3rd `floatingWindows` parameter on `hydrate(layout, metadata?, floatingWindows?)`.
+  - Added `floatTab` to `usePaneContext()` and `float` to `RenderTabProps`.
+  - Exported pure framework-agnostic floating geometry and immutable mutation utilities from `react-zeugma` / `react-zeugma/core` (`createFloatingWindow`, `resolveEdgeSnapDrop`, `clampFreePosition`, `computeResizedBounds`, `stepEdgeSnapKeyboard`, `stepFreeKeyboard`, `findFloatingWindow`, `addFloatingWindow`, `removeFloatingWindow`, `updateFloatingWindow`, `focusFloatingWindow`, `areFloatingWindowsEqual`).
+
 ## 9.1.0
 
 ### Minor Changes
