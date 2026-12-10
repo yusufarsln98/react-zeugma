@@ -154,7 +154,7 @@ export const Pane: React.FC<PaneProps> & {
     poppedOutTabIds = [],
     getTabMetadata,
   } = useZeugmaState()
-  const { removePane, selectTab, removeTab, popoutTab, dockTab } = useZeugmaActions()
+  const { removePane, selectTab, removeTab, popoutTab, dockTab, floatTab } = useZeugmaActions()
 
   const paneNode = useMemo(() => {
     if (activeType === 'tab' && id === activeId) {
@@ -219,6 +219,7 @@ export const Pane: React.FC<PaneProps> & {
       isActiveTabPoppedOut: poppedOutTabIds.includes(activeTabId),
       popoutTab: (tabId) => popoutTab(tabId || activeTabId),
       dockTab: (tabId) => dockTab(tabId || activeTabId),
+      floatTab: (tabId, options) => floatTab(tabId || activeTabId, options),
     }),
     [
       id,
@@ -236,6 +237,7 @@ export const Pane: React.FC<PaneProps> & {
       poppedOutTabIds,
       popoutTab,
       dockTab,
+      floatTab,
     ],
   )
 

@@ -5,6 +5,7 @@ import {
   ZeugmaActionsContext,
   useZeugmaDrag,
   PortalRegistryContext,
+  FloatTabOptions,
 } from '../../../shared'
 import { TabsContext } from './Tabs'
 import { useTabMetadata } from '../../zeugma/model/useTabMetadata'
@@ -21,6 +22,7 @@ export interface TabContextValue {
   isPoppedOut: boolean
   popoutTab: () => void
   dockTab: () => void
+  floatTab: (options?: FloatTabOptions) => void
 }
 
 export const TabContext = createContext<TabContextValue | undefined>(undefined)
@@ -136,6 +138,7 @@ export const Tab: React.FC<TabProps> = ({ id, locked = false, children, classNam
       isPoppedOut,
       popoutTab: () => actions?.popoutTab(id),
       dockTab: () => actions?.dockTab(id),
+      floatTab: (options) => actions?.floatTab(id, options),
     }),
     [
       id,

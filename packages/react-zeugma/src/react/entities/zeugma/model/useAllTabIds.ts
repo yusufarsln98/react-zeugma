@@ -1,7 +1,10 @@
 import { useMemo } from 'react'
-import type { TreeNode } from '../../../shared'
+import type { FloatingWindowState, TreeNode } from '../../../shared'
 
-export function collectAllTabIds(layout: TreeNode | null): string[] {
+export function collectAllTabIds(
+  layout: TreeNode | null,
+  floatingWindows?: readonly FloatingWindowState[],
+): string[] {
   const ids = new Set<string>()
   function traverse(node: TreeNode | null) {
     if (!node) return
@@ -15,9 +18,17 @@ export function collectAllTabIds(layout: TreeNode | null): string[] {
     }
   }
   traverse(layout)
+  if (floatingWindows) {
+    for (const win of floatingWindows) {
+      ids.add(win.tabId)
+    }
+  }
   return Array.from(ids).sort()
 }
 
-export function useAllTabIds(layout: TreeNode | null): string[] {
-  return useMemo(() => collectAllTabIds(layout), [layout])
+export function useAllTabIds(
+  layout: TreeNode | null,
+  floatingWindows?: readonly FloatingWindowState[],
+): string[] {
+  return useMemo(() => collectAllTabIds(layout, floatingWindows), [layout, floatingWindows])
 }

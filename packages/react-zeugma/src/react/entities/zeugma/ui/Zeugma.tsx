@@ -14,6 +14,7 @@ import {
   useShallowStable,
   TabDetails,
   ZeugmaClassNames,
+  FloatingWindowState,
 } from '../../../shared'
 import {
   usePortalRegistry,
@@ -29,6 +30,9 @@ import { PaneTree } from '../../../widgets/pane-tree'
 
 const EMPTY_CLASSNAMES: ZeugmaClassNames = Object.freeze({})
 const EMPTY_POPPED_OUT_TAB_IDS: string[] = Object.freeze([]) as unknown as string[]
+const EMPTY_FLOATING_WINDOWS: FloatingWindowState[] = Object.freeze(
+  [],
+) as unknown as FloatingWindowState[]
 
 const DISMISSING_TRANSFORM_STYLE: React.CSSProperties = {
   transition: 'transform 150ms cubic-bezier(0.2, 0, 0, 1)',
@@ -75,6 +79,12 @@ const ZeugmaProviderInternal: React.FC<
     renderPopoutWrapper,
     renderPopoutPlaceholder,
     popoutUrl,
+    renderFloatingWindow,
+    floatingEdgeSnapThreshold,
+    floatingInset,
+    floatingBaseZIndex,
+    floatingMinWidth,
+    floatingMinHeight,
   } = props
 
   const internalController = controller as ZeugmaControllerInternal
@@ -119,6 +129,19 @@ const ZeugmaProviderInternal: React.FC<
     poppedOutTabIds = EMPTY_POPPED_OUT_TAB_IDS,
     popoutTab,
     dockTab,
+    floatingWindows = EMPTY_FLOATING_WINDOWS,
+    focusedFloatingId = null,
+    floatingMode = 'free',
+    setFloatingWindows,
+    setFloatingMode,
+    floatTab,
+    dockFloatingTab,
+    closeFloatingTab,
+    updateFloatingWindow,
+    focusFloatingWindow,
+    toggleFloatingCollapsed,
+    findFloatingWindow,
+    isTabFloating,
   } = internalController
 
   const {
@@ -226,6 +249,17 @@ const ZeugmaProviderInternal: React.FC<
       isTabPoppedOut,
       renderPopoutWrapper,
       renderPopoutPlaceholder,
+      floatingWindows,
+      focusedFloatingId,
+      floatingMode,
+      findFloatingWindow,
+      isTabFloating,
+      renderFloatingWindow,
+      floatingEdgeSnapThreshold,
+      floatingInset,
+      floatingBaseZIndex,
+      floatingMinWidth,
+      floatingMinHeight,
     }),
     [
       layout,
@@ -259,6 +293,17 @@ const ZeugmaProviderInternal: React.FC<
       isTabPoppedOut,
       renderPopoutWrapper,
       renderPopoutPlaceholder,
+      floatingWindows,
+      focusedFloatingId,
+      floatingMode,
+      findFloatingWindow,
+      isTabFloating,
+      renderFloatingWindow,
+      floatingEdgeSnapThreshold,
+      floatingInset,
+      floatingBaseZIndex,
+      floatingMinWidth,
+      floatingMinHeight,
     ],
   )
 
@@ -290,6 +335,14 @@ const ZeugmaProviderInternal: React.FC<
       moveTab,
       popoutTab,
       dockTab,
+      setFloatingWindows,
+      setFloatingMode,
+      floatTab,
+      dockFloatingTab,
+      closeFloatingTab,
+      updateFloatingWindow,
+      focusFloatingWindow,
+      toggleFloatingCollapsed,
     }),
     [
       removePane,
@@ -309,6 +362,14 @@ const ZeugmaProviderInternal: React.FC<
       moveTab,
       popoutTab,
       dockTab,
+      setFloatingWindows,
+      setFloatingMode,
+      floatTab,
+      dockFloatingTab,
+      closeFloatingTab,
+      updateFloatingWindow,
+      focusFloatingWindow,
+      toggleFloatingCollapsed,
     ],
   )
 
@@ -320,8 +381,8 @@ const ZeugmaProviderInternal: React.FC<
     [getTabMetadata, subscribeTabMetadata],
   )
 
-  // Collect all tab IDs and widget IDs in the current layout tree
-  const allTabIds = useAllTabIds(layout)
+  // Collect all tab IDs across both the tiled layout tree and active floating windows
+  const allTabIds = useAllTabIds(layout, floatingWindows)
 
   const tabDetailsMap = useMemo(() => {
     const map = new Map<string, TabDetails>()
@@ -329,10 +390,21 @@ const ZeugmaProviderInternal: React.FC<
       const tab = findTabById(id)
       if (tab) {
         map.set(id, tab)
+        continue
+      }
+      const floating = floatingWindows.find((w) => w.tabId === id)
+      if (floating) {
+        map.set(id, {
+          id: floating.tabId,
+          paneId: floating.id,
+          isActive: !floating.isCollapsed,
+          index: 0,
+          metadata: getTabMetadata(floating.tabId),
+        })
       }
     }
     return map
-  }, [allTabIds, findTabById])
+  }, [allTabIds, findTabById, floatingWindows, getTabMetadata])
 
   const portalRegistryValue = useMemo(
     () => ({

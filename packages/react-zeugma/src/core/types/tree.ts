@@ -1,3 +1,10 @@
+import type {
+  FloatingPlacementMode,
+  FloatingWindowPatch,
+  FloatingWindowState,
+  FloatTabOptions,
+} from './floating'
+
 declare global {
   interface Window {
     __zeugmaActivePopoutDocument?: Document | null
@@ -61,6 +68,14 @@ export interface UseZeugmaOptions {
   onFullscreenChange?: (paneId: string | null) => void
   /** Whether the layout is locked. When locked, resizing, dragging, and dropping are disabled. */
   locked?: boolean
+  /** Initial floating windows for uncontrolled mode. Only used on initial mount. */
+  initialFloatingWindows?: FloatingWindowState[]
+  /** Controlled floating windows array. When provided, floating windows stay synchronized with this value. */
+  floatingWindows?: FloatingWindowState[]
+  /** Callback triggered whenever floating windows are added, moved, resized, focused, collapsed, or closed. */
+  onFloatingWindowsChange?: (windows: FloatingWindowState[]) => void
+  /** Default placement mode for floating windows: `'free'` (drop anywhere) or `'edge-snap'` (top/bottom aligned with magnetic left/right edge snap). Defaults to `'free'`. */
+  floatingMode?: FloatingPlacementMode
 }
 
 export interface ZeugmaState {
@@ -72,6 +87,12 @@ export interface ZeugmaState {
   locked: boolean
   /** [Experimental] The list of tab/widget IDs that are currently open in a new window. */
   poppedOutTabIds: string[]
+  /** Currently active floating windows rendered above the tiled layout. */
+  floatingWindows: FloatingWindowState[]
+  /** The tab ID of the currently focused (topmost) floating window, or null. */
+  focusedFloatingId: string | null
+  /** Default placement mode for floating windows (`'free'` or `'edge-snap'`). */
+  floatingMode: FloatingPlacementMode
 }
 
 export interface ZeugmaActions {
@@ -115,6 +136,18 @@ export interface ZeugmaActions {
   popoutTab: (tabId: string) => void
   /** [Experimental] Dock the specified tab back to the main layout. */
   dockTab: (tabId: string) => void
+  /** Detaches a tiled tab into a floating window (without unmounting its widget), or opens/focuses it as floating. */
+  floatTab: (tabId: string, options?: FloatTabOptions) => void
+  /** Docks a floating tab back into the tiled layout (preserving its widget instance). */
+  dockFloatingTab: (tabId: string, targetPaneId?: string) => void
+  /** Closes and removes a floating window. */
+  closeFloatingTab: (tabId: string) => void
+  /** Updates geometry or options on an active floating window. */
+  updateFloatingWindow: (tabId: string, patch: FloatingWindowPatch) => void
+  /** Brings a floating window to the front of the z-index stack. */
+  focusFloatingWindow: (tabId: string) => void
+  /** Toggles the collapsed state of a floating window. */
+  toggleFloatingCollapsed: (tabId: string) => void
 }
 
 export interface ZeugmaQueries {
@@ -130,6 +163,10 @@ export interface ZeugmaQueries {
   getActiveTabMetadata: (paneId: string) => Record<string, unknown> | undefined
   /** Get a snapshot of all live tab metadata keyed by tab ID. */
   getMetadataMap: () => TabMetadataMap
+  /** Find a floating window by its tab ID or window ID. */
+  findFloatingWindow: (tabId: string) => FloatingWindowState | null
+  /** Check whether a tab is currently rendered as a floating window. */
+  isTabFloating: (tabId: string) => boolean
 }
 
 export interface ZeugmaClassNames {
@@ -185,6 +222,22 @@ export interface ZeugmaClassNames {
   dragHandle?: string
   /** CSS class applied to the popout placeholder wrapper when a tab is popped out. */
   popoutPlaceholder?: string
+  /** CSS class applied to the floating windows overlay container. */
+  floatingLayer?: string
+  /** CSS class applied to each `<FloatingWindow>` outer section. */
+  floatingWindow?: string
+  /** CSS class applied to the currently focused `<FloatingWindow>`. */
+  floatingWindowFocused?: string
+  /** CSS class applied to a `<FloatingWindow>` while it is being dragged. */
+  floatingWindowDragging?: string
+  /** CSS class applied to a `<FloatingWindow>` when collapsed. */
+  floatingWindowCollapsed?: string
+  /** CSS class applied to `<FloatingWindow.DragHandle>`. */
+  floatingDragHandle?: string
+  /** CSS class applied to `<FloatingWindow.Content>`. */
+  floatingContent?: string
+  /** CSS class applied to `<FloatingWindow.ResizeHandle>`. */
+  floatingResizeHandle?: string
 }
 
 export interface PopoutPlaceholderProps {

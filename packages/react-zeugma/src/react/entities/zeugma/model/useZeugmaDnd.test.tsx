@@ -76,6 +76,19 @@ describe('useZeugmaDnd Hook', () => {
       poppedOutTabIds: [],
       popoutTab: vi.fn(),
       dockTab: vi.fn(),
+      floatingWindows: [],
+      focusedFloatingId: null,
+      floatingMode: 'free',
+      setFloatingWindows: vi.fn(),
+      setFloatingMode: vi.fn(),
+      floatTab: vi.fn(),
+      dockFloatingTab: vi.fn(),
+      closeFloatingTab: vi.fn(),
+      updateFloatingWindow: vi.fn(),
+      focusFloatingWindow: vi.fn(),
+      toggleFloatingCollapsed: vi.fn(),
+      findFloatingWindow: vi.fn(() => null),
+      isTabFloating: vi.fn(() => false),
     }
   }
 

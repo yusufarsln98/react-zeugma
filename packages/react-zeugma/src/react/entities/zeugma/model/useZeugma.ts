@@ -9,8 +9,20 @@ import {
   ZeugmaQueries,
   MetadataUpdater,
   TabMetadataMap,
+  FloatingPlacementMode,
+  FloatingWindowPatch,
+  FloatingWindowState,
+  FloatTabOptions,
 } from '../../../shared'
 import { createMetadataStore, MetadataStore } from './metadataStore'
+import {
+  addFloatingWindow,
+  areFloatingWindowsEqual,
+  findFloatingWindow,
+  focusFloatingWindow,
+  removeFloatingWindow,
+  updateFloatingWindow,
+} from '../../../../core/floating'
 import {
   createPane,
   removePane,
@@ -40,6 +52,10 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
     fullscreenPaneId: controlledFullscreenPaneId,
     onFullscreenChange,
     locked: lockedOption = false,
+    initialFloatingWindows,
+    floatingWindows: controlledFloatingWindows,
+    onFloatingWindowsChange,
+    floatingMode: floatingModeOption = 'free',
   } = options
 
   const [layout, setLocalLayout] = useState<TreeNode | null>(() => {
@@ -48,18 +64,35 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
   const [renderingLayout, setRenderingLayout] = useState<TreeNode | null>(() => {
     return controlledLayout !== undefined ? controlledLayout : (initialLayout ?? null)
   })
+  const [floatingWindows, setLocalFloatingWindows] = useState<FloatingWindowState[]>(() => {
+    return controlledFloatingWindows !== undefined
+      ? controlledFloatingWindows
+      : (initialFloatingWindows ?? [])
+  })
+  const [floatingMode, setFloatingMode] = useState<FloatingPlacementMode>(floatingModeOption)
   const [prevControlledLayout, setPrevControlledLayout] = useState<TreeNode | null | undefined>(
     controlledLayout,
   )
   const [prevControlledMetadata, setPrevControlledMetadata] = useState<TabMetadataMap | undefined>(
     controlledMetadata,
   )
+  const [prevControlledFloating, setPrevControlledFloating] = useState<
+    FloatingWindowState[] | undefined
+  >(controlledFloatingWindows)
 
   const metadataStoreRef = useRef<MetadataStore | null>(null)
   if (!metadataStoreRef.current) {
     const initialTree = controlledLayout !== undefined ? controlledLayout : (initialLayout ?? null)
     const initialMeta = controlledMetadata !== undefined ? controlledMetadata : initialMetadata
-    metadataStoreRef.current = createMetadataStore(initialTree, initialMeta)
+    const initialFloating =
+      controlledFloatingWindows !== undefined
+        ? controlledFloatingWindows
+        : (initialFloatingWindows ?? [])
+    metadataStoreRef.current = createMetadataStore(
+      initialTree,
+      initialMeta,
+      initialFloating.map((w) => w.tabId),
+    )
   }
   const [fullscreenPaneId, setLocalFullscreenPaneId] = useState<string | null>(
     controlledFullscreenPaneId || null,
@@ -81,11 +114,17 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
   const layoutRef = useRef<TreeNode | null>(layout)
   layoutRef.current = layout
 
+  const floatingWindowsRef = useRef<FloatingWindowState[]>(floatingWindows)
+  floatingWindowsRef.current = floatingWindows
+
   const fullscreenPaneIdRef = useRef<string | null>(fullscreenPaneId)
   fullscreenPaneIdRef.current = fullscreenPaneId
 
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
+
+  const onFloatingWindowsChangeRef = useRef(onFloatingWindowsChange)
+  onFloatingWindowsChangeRef.current = onFloatingWindowsChange
 
   const onMetadataChangeRef = useRef(onMetadataChange)
   onMetadataChangeRef.current = onMetadataChange
@@ -115,10 +154,29 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
   }, [lockedOption])
 
   useEffect(() => {
+    setFloatingMode(floatingModeOption)
+  }, [floatingModeOption])
+
+  useEffect(() => {
     if (controlledFullscreenPaneId !== undefined) {
       setLocalFullscreenPaneId(controlledFullscreenPaneId)
     }
   }, [controlledFullscreenPaneId])
+
+  // Sync state if controlled floatingWindows changes from outside during render
+  if (controlledFloatingWindows !== undefined) {
+    if (!areFloatingWindowsEqual(controlledFloatingWindows, prevControlledFloating ?? [])) {
+      setPrevControlledFloating(controlledFloatingWindows)
+      setLocalFloatingWindows(controlledFloatingWindows)
+      floatingWindowsRef.current = controlledFloatingWindows
+      const activeTree = controlledLayout !== undefined ? controlledLayout : layoutRef.current
+      const prunedIds = metadataStoreRef.current.syncFromTree(
+        activeTree,
+        controlledFloatingWindows.map((w) => w.tabId),
+      )
+      notifyPrunedMetadata(prunedIds)
+    }
+  }
 
   // Sync state if controlled layout changes from outside during render
   if (controlledLayout !== undefined) {
@@ -126,7 +184,14 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
       setPrevControlledLayout(controlledLayout)
       setLocalLayout(controlledLayout)
       setRenderingLayout(controlledLayout)
-      const prunedIds = metadataStoreRef.current.syncFromTree(controlledLayout)
+      const activeFloating =
+        controlledFloatingWindows !== undefined
+          ? controlledFloatingWindows
+          : floatingWindowsRef.current
+      const prunedIds = metadataStoreRef.current.syncFromTree(
+        controlledLayout,
+        activeFloating.map((w) => w.tabId),
+      )
       notifyPrunedMetadata(prunedIds)
       setPoppedOutTabIds((prevPopped) => {
         if (prevPopped.length === 0) return prevPopped
@@ -140,7 +205,15 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
   if (controlledMetadata !== undefined && controlledMetadata !== prevControlledMetadata) {
     setPrevControlledMetadata(controlledMetadata)
     const activeTree = controlledLayout !== undefined ? controlledLayout : layoutRef.current
-    metadataStoreRef.current.syncFromMap(controlledMetadata, activeTree)
+    const activeFloating =
+      controlledFloatingWindows !== undefined
+        ? controlledFloatingWindows
+        : floatingWindowsRef.current
+    metadataStoreRef.current.syncFromMap(
+      controlledMetadata,
+      activeTree,
+      activeFloating.map((w) => w.tabId),
+    )
   }
 
   // A wrapper that computes the layout mutation, updates state, and triggers onChange
@@ -160,7 +233,10 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
           layoutRef.current = next
           setLocalLayout(next)
           setRenderingLayout(next)
-          const prunedIds = metadataStoreRef.current!.pruneMissingTabs(next)
+          const prunedIds = metadataStoreRef.current!.pruneMissingTabs(
+            next,
+            floatingWindowsRef.current.map((w) => w.tabId),
+          )
           notifyPrunedMetadata(prunedIds)
 
           setPoppedOutTabIds((prevPopped) => {
@@ -239,10 +315,41 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
         typeof nextMetadataOrUpdater === 'function'
           ? (nextMetadataOrUpdater as (prev: TabMetadataMap) => TabMetadataMap)(prevMap)
           : nextMetadataOrUpdater
-      store.syncFromMap(nextMap, layoutRef.current)
+      store.syncFromMap(
+        nextMap,
+        layoutRef.current,
+        floatingWindowsRef.current.map((w) => w.tabId),
+      )
       notifyMetadataMapDiff(prevMap, store.getAll())
     },
     [notifyMetadataMapDiff],
+  )
+
+  const commitFloatingWindows = useCallback(
+    (nextOrUpdater: SetStateAction<FloatingWindowState[]>) => {
+      const prev = floatingWindowsRef.current
+      const next =
+        typeof nextOrUpdater === 'function'
+          ? (nextOrUpdater as (prev: FloatingWindowState[]) => FloatingWindowState[])(prev)
+          : nextOrUpdater
+      if (areFloatingWindowsEqual(prev, next)) return
+      floatingWindowsRef.current = next
+      setLocalFloatingWindows(next)
+      const prunedIds = metadataStoreRef.current!.pruneMissingTabs(
+        layoutRef.current,
+        next.map((w) => w.tabId),
+      )
+      notifyPrunedMetadata(prunedIds)
+      onFloatingWindowsChangeRef.current?.(next)
+    },
+    [notifyPrunedMetadata],
+  )
+
+  const setFloatingWindows = useCallback(
+    (nextOrUpdater: SetStateAction<FloatingWindowState[]>) => {
+      commitFloatingWindows(nextOrUpdater)
+    },
+    [commitFloatingWindows],
   )
 
   // Public setter — resets transient states and prunes metadata for removed tabs
@@ -253,22 +360,39 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
     [_commitDndLayout],
   )
 
-  // Silent atomic hydration — replaces layout and metadata without firing onChange/onMetadata*Change
-  const hydrate = useCallback((nextLayout: TreeNode | null, nextMetadata?: TabMetadataMap) => {
-    setLocalFullscreenPaneId(null)
-    setActiveId(null)
-    setActiveType(null)
-    setDismissIntentId(null)
-    layoutRef.current = nextLayout
-    setLocalLayout(nextLayout)
-    setRenderingLayout(nextLayout)
-    metadataStoreRef.current!.resetFromTree(nextLayout, nextMetadata)
-    setPoppedOutTabIds((prevPopped) => {
-      if (prevPopped.length === 0) return prevPopped
-      const filtered = prevPopped.filter((id) => findTabById(nextLayout, id) !== null)
-      return filtered.length === prevPopped.length ? prevPopped : filtered
-    })
-  }, [])
+  // Silent atomic hydration — replaces layout, metadata, and optional floating windows without firing callbacks
+  const hydrate = useCallback(
+    (
+      nextLayout: TreeNode | null,
+      nextMetadata?: TabMetadataMap,
+      nextFloatingWindows?: FloatingWindowState[],
+    ) => {
+      setLocalFullscreenPaneId(null)
+      setActiveId(null)
+      setActiveType(null)
+      setDismissIntentId(null)
+      layoutRef.current = nextLayout
+      setLocalLayout(nextLayout)
+      setRenderingLayout(nextLayout)
+      const resolvedFloating =
+        nextFloatingWindows !== undefined ? nextFloatingWindows : floatingWindowsRef.current
+      if (nextFloatingWindows !== undefined) {
+        floatingWindowsRef.current = nextFloatingWindows
+        setLocalFloatingWindows(nextFloatingWindows)
+      }
+      metadataStoreRef.current!.resetFromTree(
+        nextLayout,
+        nextMetadata,
+        resolvedFloating.map((w) => w.tabId),
+      )
+      setPoppedOutTabIds((prevPopped) => {
+        if (prevPopped.length === 0) return prevPopped
+        const filtered = prevPopped.filter((id) => findTabById(nextLayout, id) !== null)
+        return filtered.length === prevPopped.length ? prevPopped : filtered
+      })
+    },
+    [],
+  )
 
   // Layout Modification Actions
   const mutateAddTab = useMemo(
@@ -283,11 +407,19 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
     [mutateLayout],
   )
 
+  const mutateRemoveTab = useMemo(
+    () => mutateLayout(removeTab, { blockedInFullscreen: true }),
+    [mutateLayout],
+  )
+
   const actions: ZeugmaActions = useMemo(
     () => ({
       removePane: mutateLayout(removePane, { blockedInFullscreen: true }),
       addTab: (tabId: string, targetPaneId?: string, metadata?: Record<string, unknown>) => {
         if (fullscreenPaneIdRef.current !== null) return
+        if (findFloatingWindow(floatingWindowsRef.current, tabId)) {
+          commitFloatingWindows((prev) => removeFloatingWindow(prev, tabId))
+        }
         if (metadata !== undefined) {
           const store = metadataStoreRef.current!
           store.set(tabId, metadata)
@@ -297,7 +429,15 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
         mutateAddTab(tabId, targetPaneId)
       },
       updateTabMetadata: (tabId: string, updater: MetadataUpdater) => {
-        if (layoutRef.current && !findTabById(layoutRef.current, tabId)) return
+        const inLayout = layoutRef.current ? findTabById(layoutRef.current, tabId) !== null : false
+        const inFloating = findFloatingWindow(floatingWindowsRef.current, tabId) !== null
+        if (
+          (layoutRef.current || floatingWindowsRef.current.length > 0) &&
+          !inLayout &&
+          !inFloating
+        ) {
+          return
+        }
         const store = metadataStoreRef.current!
         store.update(tabId, updater)
         onMetadataChangeRef.current?.(tabId, store.get(tabId))
@@ -331,7 +471,14 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
         ) => moveTab(prev, draggedTabId, targetTabId, position),
         { blockedInFullscreen: true },
       ),
-      removeTab: mutateLayout(removeTab, { blockedInFullscreen: true }),
+      removeTab: (tabId: string) => {
+        if (fullscreenPaneIdRef.current !== null) return
+        if (findFloatingWindow(floatingWindowsRef.current, tabId)) {
+          commitFloatingWindows((prev) => removeFloatingWindow(prev, tabId))
+          return
+        }
+        mutateRemoveTab(tabId)
+      },
       splitPane: mutateLayout(
         (
           prev,
@@ -391,8 +538,45 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
           !prev.includes(tabId) ? prev : prev.filter((id) => id !== tabId),
         )
       },
+      floatTab: (tabId: string, options?: FloatTabOptions) => {
+        if (fullscreenPaneIdRef.current !== null) return
+        if (options?.metadata !== undefined) {
+          const store = metadataStoreRef.current!
+          store.set(tabId, options.metadata)
+          onMetadataChangeRef.current?.(tabId, options.metadata)
+          onMetadataMapChangeRef.current?.(store.getAll())
+        }
+        // Add to floating BEFORE removing from tiled layout so metadataStore keeps its metadata
+        commitFloatingWindows((prev) => addFloatingWindow(prev, tabId, options))
+        if (layoutRef.current && findTabById(layoutRef.current, tabId)) {
+          mutateRemoveTab(tabId)
+        }
+      },
+      dockFloatingTab: (tabId: string, targetPaneId?: string) => {
+        if (fullscreenPaneIdRef.current !== null) return
+        // Add back to tiled layout BEFORE removing from floating so metadataStore keeps its metadata
+        mutateAddTab(tabId, targetPaneId)
+        commitFloatingWindows((prev) => removeFloatingWindow(prev, tabId))
+      },
+      closeFloatingTab: (tabId: string) => {
+        commitFloatingWindows((prev) => removeFloatingWindow(prev, tabId))
+      },
+      updateFloatingWindow: (tabId: string, patch: FloatingWindowPatch) => {
+        commitFloatingWindows((prev) => updateFloatingWindow(prev, tabId, patch))
+      },
+      focusFloatingWindow: (tabId: string) => {
+        commitFloatingWindows((prev) => focusFloatingWindow(prev, tabId))
+      },
+      toggleFloatingCollapsed: (tabId: string) => {
+        commitFloatingWindows((prev) => {
+          const win = findFloatingWindow(prev, tabId)
+          if (!win) return prev
+          const updated = updateFloatingWindow(prev, tabId, { isCollapsed: !win.isCollapsed })
+          return focusFloatingWindow(updated, tabId)
+        })
+      },
     }),
-    [mutateLayout, mutateAddTab],
+    [mutateLayout, mutateAddTab, mutateRemoveTab, commitFloatingWindows],
   )
 
   const subscribeTabMetadata = useCallback(
@@ -420,9 +604,23 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
         return metadataStoreRef.current!.get(pane.activeTabId)
       },
       getMetadataMap: () => metadataStoreRef.current!.getAll(),
+      findFloatingWindow: (tabId: string) => findFloatingWindow(floatingWindowsRef.current, tabId),
+      isTabFloating: (tabId: string) =>
+        findFloatingWindow(floatingWindowsRef.current, tabId) !== null,
     }),
     [],
   )
+
+  const focusedFloatingId = useMemo(() => {
+    if (floatingWindows.length === 0) return null
+    let top = floatingWindows[0]
+    for (let i = 1; i < floatingWindows.length; i++) {
+      if (floatingWindows[i].zIndex > top.zIndex) {
+        top = floatingWindows[i]
+      }
+    }
+    return top.tabId
+  }, [floatingWindows])
 
   const controller: ZeugmaControllerInternal = useMemo(
     () => ({
@@ -438,6 +636,11 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
       locked,
       setLocked,
       poppedOutTabIds,
+      floatingWindows,
+      focusedFloatingId,
+      floatingMode,
+      setFloatingWindows,
+      setFloatingMode,
       activeId,
       setActiveId,
       activeType,
@@ -462,6 +665,10 @@ export function useZeugma(options: UseZeugmaOptions): ZeugmaController {
       setFullscreenPaneId,
       locked,
       poppedOutTabIds,
+      floatingWindows,
+      focusedFloatingId,
+      floatingMode,
+      setFloatingWindows,
       activeId,
       activeType,
       dismissIntentId,

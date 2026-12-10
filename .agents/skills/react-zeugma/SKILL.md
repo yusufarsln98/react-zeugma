@@ -118,6 +118,11 @@ function Dashboard() {
 - `controller`: The layout state controller returned by `useZeugma(options)`.
 - `renderPopoutWrapper?: (props: { tabId: string; document: Document; window: Window; children: React.ReactNode }) => React.ReactNode`: [Experimental] Optional custom wrapper to inject style managers or providers into popout windows.
 - `renderPopoutPlaceholder?: (props: { tabId: string; dock: () => void }) => React.ReactNode`: [Experimental] Optional custom renderer for the placeholder shown in a pane when its active tab is popped out into a separate window.
+- `renderFloatingWindow?: (window: FloatingWindowState) => React.ReactNode`: Optional renderer for native floating windows (`<FloatingWindow>`).
+- `floatingEdgeSnapThreshold?: number`: Magnetic edge-snap distance in pixels for `'edge-snap'` mode (default `56`).
+- `floatingInset?: number`: Inset padding in pixels around the floating windows layer (default `12`).
+- `floatingBaseZIndex?: number`: Base z-index for floating windows (default `40`).
+- `floatingMinWidth?: number` / `floatingMinHeight?: number`: Minimum resize dimensions for floating windows (defaults `220` / `160`).
 
 ### `useZeugma(options)`
 
@@ -130,6 +135,8 @@ Instantiates the dashboard state engine.
 - `locked?: boolean` (Disable all resize/drag-and-drop operations)
 - `fullscreenPaneId?: string | null` (Maximize target pane ID. When active, structural layout changes are blocked)
 - `onFullscreenChange?: (paneId: string | null) => void` (Maximize toggle handler)
+- `initialFloatingWindows?: FloatingWindowState[]` / `floatingWindows?: FloatingWindowState[]` / `onFloatingWindowsChange?: (windows: FloatingWindowState[]) => void` (Uncontrolled/controlled native floating windows state)
+- `floatingMode?: 'free' | 'edge-snap'` (Default placement mode: `'free'` drops anywhere with optional resize; `'edge-snap'` aligns to top/bottom with magnetic left/right edge snap. Defaults to `'free'`).
 
 ### `useZeugmaContext()`
 
@@ -160,6 +167,19 @@ const {
   poppedOutTabIds,
   popoutTab,
   dockTab,
+  floatingWindows,
+  focusedFloatingId,
+  floatingMode,
+  setFloatingWindows,
+  setFloatingMode,
+  floatTab,
+  dockFloatingTab,
+  closeFloatingTab,
+  updateFloatingWindow,
+  focusFloatingWindow,
+  toggleFloatingCollapsed,
+  findFloatingWindow,
+  isTabFloating,
 } = useZeugmaContext()
 ```
 

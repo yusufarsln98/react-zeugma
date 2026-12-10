@@ -32,6 +32,23 @@ export {
   isValidTreeNode,
 } from './tree'
 
+export {
+  createFloatingWindow,
+  resolveEdgeSnapDrop,
+  clampFreePosition,
+  computeResizedBounds,
+  stepEdgeSnapKeyboard,
+  stepFreeKeyboard,
+  findFloatingWindow,
+  addFloatingWindow,
+  removeFloatingWindow,
+  updateFloatingWindow,
+  focusFloatingWindow,
+  areFloatingWindowsEqual,
+} from './floating'
+
+export type { EdgeSnapResult, ResizeConstraints } from './floating'
+
 export type { ComputedPane, ComputedSplitter } from './tree'
 
 export type {
@@ -55,4 +72,14 @@ export type {
   RootSplitFraction,
   RootSplitEdge,
   DropAction,
+  FloatingPlacementMode,
+  FloatingHorizontalSide,
+  FloatingVerticalAlign,
+  FloatingResizeDirection,
+  FloatingRect,
+  FloatingBounds,
+  FloatingWindowGeometry,
+  FloatingWindowState,
+  FloatTabOptions,
+  FloatingWindowPatch,
 } from './types'
